@@ -1,0 +1,10 @@
+.venv
+__pycache__
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+smoke_test.db
+uvicorn.log
+.env
+tests

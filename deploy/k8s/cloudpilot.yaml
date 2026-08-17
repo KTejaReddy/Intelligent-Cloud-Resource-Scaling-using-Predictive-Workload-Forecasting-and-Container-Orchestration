@@ -1,0 +1,133 @@
+# CloudPilot Intelligence Platform — Kubernetes manifests
+#   kubectl apply -f deploy/k8s/
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cloudpilot
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudpilot-backend
+  namespace: cloudpilot
+  labels: { app: cloudpilot, tier: backend }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: cloudpilot, tier: backend }
+  template:
+    metadata:
+      labels: { app: cloudpilot, tier: backend }
+    spec:
+      containers:
+        - name: api
+          image: cloudpilot/backend:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          env:
+            - name: CLOUDPILOT_DATABASE_URL
+              value: sqlite:////data/cloudpilot.db
+            - name: CLOUDPILOT_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: cloudpilot-secrets, key: secret_key }
+            - name: CLOUDPILOT_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef: { name: cloudpilot-secrets, key: encryption_key }
+          resources:
+            requests: { cpu: "500m", memory: "512Mi" }
+            limits: { cpu: "2", memory: "2Gi" }
+          readinessProbe:
+            httpGet: { path: /api/dashboard/health, port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /api/dashboard/health, port: 8000 }
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: cloudpilot-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudpilot-backend
+  namespace: cloudpilot
+spec:
+  selector: { app: cloudpilot, tier: backend }
+  ports:
+    - { port: 8000, targetPort: 8000 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudpilot-frontend
+  namespace: cloudpilot
+  labels: { app: cloudpilot, tier: frontend }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: cloudpilot, tier: frontend }
+  template:
+    metadata:
+      labels: { app: cloudpilot, tier: frontend }
+    spec:
+      containers:
+        - name: web
+          image: cloudpilot/frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 80 }]
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits: { cpu: "500m", memory: "512Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudpilot-frontend
+  namespace: cloudpilot
+spec:
+  type: ClusterIP
+  selector: { app: cloudpilot, tier: frontend }
+  ports:
+    - { port: 80, targetPort: 80 }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cloudpilot
+  namespace: cloudpilot
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  rules:
+    - host: cloudpilot.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: cloudpilot-frontend, port: { number: 80 } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cloudpilot-data
+  namespace: cloudpilot
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 5Gi }
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cloudpilot-secrets
+  namespace: cloudpilot
+type: Opaque
+stringData:
+  secret_key: "change-me-in-production-9f8a7b6c5d4e3f2a1b0c"
+  encryption_key: "change-me-encryption-key-32-bytes"

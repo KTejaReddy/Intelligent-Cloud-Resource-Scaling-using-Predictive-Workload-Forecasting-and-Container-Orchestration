@@ -1,0 +1,55 @@
+# CloudPilot Intelligence Platform — full stack
+#   docker compose up --build
+#
+# Services: backend (FastAPI + ML engine), frontend (NGINX), and optional
+# Postgres + Redis for production-grade persistence & pub/sub.
+version: "3.9"
+
+services:
+  backend:
+    build: ../backend
+    container_name: cloudpilot-backend
+    environment:
+      CLOUDPILOT_SECRET_KEY: ${CLOUDPILOT_SECRET_KEY:-change-me-in-production-9f8a7b6c5d4e3f2a1b0c}
+      CLOUDPILOT_ENCRYPTION_KEY: ${CLOUDPILOT_ENCRYPTION_KEY:-change-me-encryption-key-32-bytes}
+      CLOUDPILOT_DATABASE_URL: ${CLOUDPILOT_DATABASE_URL:-sqlite:////data/cloudpilot.db}
+      CLOUDPILOT_CORS_ORIGINS: http://localhost,http://127.0.0.1
+    volumes:
+      - cloudpilot_data:/data
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build: ../frontend
+    container_name: cloudpilot-frontend
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    restart: unless-stopped
+
+  # --- production-grade optional infrastructure -------------------------
+  # postgres:
+  #   image: postgres:16-alpine
+  #   environment:
+  #     POSTGRES_USER: cloudpilot
+  #     POSTGRES_PASSWORD: cloudpilot
+  #     POSTGRES_DB: cloudpilot
+  #   volumes:
+  #     - pg_data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U cloudpilot"]
+  #     interval: 10s
+  #     retries: 5
+  #   ports:
+  #     - "5432:5432"
+  #
+  # redis:
+  #   image: redis:7-alpine
+  #   ports:
+  #     - "6379:6379"
+
+volumes:
+  cloudpilot_data:
+  # pg_data:
