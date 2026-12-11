@@ -45,14 +45,32 @@ function demoResponse<T>(path: string, options: RequestInit): T {
   }
   if (clean === "/api/dashboard/overview" || clean === "/api/overview") {
     return {
-      clusters: 6,
-      nodes: 177,
-      pods: 1420,
-      deployments: 84,
-      avg_cpu: 47,
-      avg_mem: 56,
-      monthly_cost: 27376,
-      alerts_open: 2,
+      role_dashboard: "overview",
+      stats: {
+        clusters: 6,
+        clusters_healthy: 5,
+        clusters_degraded: 1,
+        nodes: 177,
+        pods: 1420,
+        pods_running: 1402,
+        deployments: 84,
+        avg_cpu: 47,
+        avg_mem: 56,
+        monthly_cost: 27376,
+        alerts_open: 2,
+      },
+      recent_scaling: [
+        { id: 1, deployment: "api-gateway", cluster: "prod-aws-ap-1", from_replicas: 4, to_replicas: 6, reason: "Predictive peak forecast (Sample)", created_at: "2026-11-15T10:00:00Z" },
+      ],
+      recent_alerts: [
+        { id: 1, title: "Elevated memory on dev-onprem-dc-14 (Sample)", severity: "warning", status: "open", created_at: "2026-11-15T09:45:00Z" },
+      ],
+      provider_breakdown: [
+        { name: "AWS", value: 2 },
+        { name: "Azure", value: 2 },
+        { name: "GCP", value: 1 },
+        { name: "On-Prem", value: 1 },
+      ],
       demo_mode: true,
     } as unknown as T;
   }
