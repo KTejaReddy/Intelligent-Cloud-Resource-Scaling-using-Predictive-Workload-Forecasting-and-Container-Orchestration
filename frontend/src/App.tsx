@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { queryClient } from "./lib/query";
@@ -69,14 +69,16 @@ function Router() {
   );
 }
 
+const AppRouter = import.meta.env.VITE_DEMO_MODE === "true" ? HashRouter : BrowserRouter;
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ToastProvider>
-          <BrowserRouter>
+          <AppRouter>
             <Router />
-          </BrowserRouter>
+          </AppRouter>
         </ToastProvider>
       </AuthProvider>
     </QueryClientProvider>
