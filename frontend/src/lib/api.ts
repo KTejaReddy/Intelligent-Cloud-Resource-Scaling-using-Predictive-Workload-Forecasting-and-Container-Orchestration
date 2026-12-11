@@ -48,6 +48,8 @@ function demoResponse<T>(path: string, options: RequestInit): T {
       role_dashboard: "overview",
       stats: {
         clusters: 6,
+        healthy_clusters: 5,
+        unavailable_clusters: 0,
         clusters_healthy: 5,
         clusters_degraded: 1,
         nodes: 177,
@@ -58,6 +60,11 @@ function demoResponse<T>(path: string, options: RequestInit): T {
         avg_mem: 56,
         monthly_cost: 27376,
         alerts_open: 2,
+      },
+      deployment_health: {
+        available: 78,
+        progressing: 4,
+        degraded: 2,
       },
       recent_scaling: [
         { id: 1, deployment: "api-gateway", cluster: "prod-aws-ap-1", from_replicas: 4, to_replicas: 6, reason: "Predictive peak forecast (Sample)", created_at: "2026-11-15T10:00:00Z" },
